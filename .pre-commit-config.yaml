@@ -1,0 +1,50 @@
+# .pre-commit-config.yaml
+# Pre-commit hooks for the shopping-assistant ADK project.
+#
+# Hooks run automatically on every `git commit`:
+#   1. pre-commit-hooks  — universal file hygiene (EOF, trailing whitespace)
+#   2. semgrep (local)   — custom security scan for hardcoded credentials
+#
+# Install once:   pre-commit install
+# Run manually:   pre-commit run --all-files
+# Update hooks:   pre-commit autoupdate
+
+default_language_version:
+  python: python3.11
+
+repos:
+  # -------------------------------------------------------------------------
+  # Standard file hygiene hooks
+  # -------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+        name: Fix end-of-file newlines
+        description: Ensures every file ends with exactly one newline.
+
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+        description: Removes trailing whitespace from all lines.
+        args: [--markdown-linebreak-ext=md]
+
+  # -------------------------------------------------------------------------
+  # Local Semgrep security scan — hardcoded credential detection
+  # Runs only on Python files staged for commit.
+  # --error  causes pre-commit to block the commit on any finding.
+  # -------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: semgrep-security-scan
+        name: "Semgrep: Hardcoded Credentials Check"
+        language: python
+        entry: semgrep
+        args:
+          - --config
+          - .semgrep/rules.yaml   # path relative to the git repo root
+          - --error               # non-zero exit on any finding → blocks commit
+          - --quiet               # suppress banner; show only findings
+        types: [python]
+        additional_dependencies:
+          - semgrep>=1.75.0
+        pass_filenames: true      # pass only staged .py files to semgrep
